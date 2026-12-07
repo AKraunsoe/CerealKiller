@@ -1,0 +1,41 @@
+const cerealDb = db.getSiblingDB("cereal");
+
+const nonNegativeInt = { bsonType: ["int", "long"], minimum: 0 };
+const nonNegativeDouble = { bsonType: "double", minimum: 0 };
+
+const properties = {
+  name: { bsonType: "string", minLength: 1 },
+  mfr: { enum: ["A", "G", "K", "N", "P", "Q", "R"] },
+  type: { enum: ["C", "H"] },
+  calories: nonNegativeInt,
+  protein: nonNegativeInt,
+  fat: nonNegativeInt,
+  sodium: nonNegativeInt,
+  fiber: nonNegativeDouble,
+  carbo: nonNegativeDouble,
+  sugars: nonNegativeInt,
+  potass: nonNegativeInt,
+  vitamins: nonNegativeInt,
+  shelf: nonNegativeInt,
+  weight: nonNegativeDouble,
+  cups: nonNegativeDouble,
+  rating: nonNegativeDouble
+};
+
+const options = {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: Object.keys(properties),
+      properties
+    }
+  },
+  validationLevel: "strict",
+  validationAction: "error"
+};
+
+if (cerealDb.getCollectionNames().includes("products")) {
+  cerealDb.runCommand({ collMod: "products", ...options });
+} else {
+  cerealDb.createCollection("products", options);
+}
