@@ -39,3 +39,20 @@ if (cerealDb.getCollectionNames().includes("products")) {
 } else {
   cerealDb.createCollection("products", options);
 }
+
+db.cereals.createIndex({ mfr: 1, name: 1 }, { unique: true })
+
+db.cereals.aggregate([
+  { $group: { _id: { mfr: "$mfr", name: "$name" }, count: { $sum: 1 } } },
+  { $match: { count: { $gt: 1 } } }
+])
+
+db.accounts.createIndex({ email: 1}, { unique: true })
+
+db.accounts.aggregate([
+{ $group: { _id: { email: "$email" }, count: { $sum: 1 } } },
+  { $match: { count: { $gt: 1 } } }
+])
+
+db.cereals.deleteMany({})
+db.accounts.deleteMany({})

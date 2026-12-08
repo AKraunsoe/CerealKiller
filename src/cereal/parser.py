@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 from .cereal import Cereal
-from .mongol.cereal_queries import add_cereal
+from .mongo.cereal_queries import add_cereal
 
 path = Path("cereal.csv")
 
