@@ -57,7 +57,7 @@ async def create_cereal_endpoint(body: Cereal) -> dict[str, str]:
 
 
 
-@account.post("/account/login")
+@account.post("/login")
 async def login_user_endpoint(body: LoginBody, request: Request) -> dict[str, bool]:
     user_id = await authenticate(body)
     if user_id is None:
@@ -67,7 +67,7 @@ async def login_user_endpoint(body: LoginBody, request: Request) -> dict[str, bo
     request.session["user_id"] = str(user_id)
     return {"logged_in": True}
 
-@account.post("/account/create")
+@account.post("/create")
 async def create_user_endpoint(body: CreateAccount, response: Response) -> dict[str, bool]:
     return {"logged_in": True}
 
