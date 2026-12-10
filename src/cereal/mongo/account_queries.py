@@ -1,5 +1,6 @@
 import email
 import os
+from smtplib import SMTPServerDisconnected
 from pymongo import AsyncMongoClient, ReturnDocument
 from ..account import Account, CreateAccount, LoginBody
 from pwdlib import PasswordHash
@@ -9,7 +10,7 @@ from bson import ObjectId
 
 password_hasher = PasswordHash.recommended()
 
-async def add_account(account: CreateAccount) -> str:
+async def add_account(account: CreateAccount) -> ObjectId | None:
     async with AsyncMongoClient(
         os.environ["MONGODB_URI"],
         serverSelectionTimeoutMS=5000,
@@ -17,15 +18,14 @@ async def add_account(account: CreateAccount) -> str:
         collection = client["Cereal"]["accounts"]
         save_account = Account(email=account.email, user_name=account.user_name, password=await to_thread(password_hasher.hash, account.password))
         document = save_account.model_dump(mode="json")
-        key = {"email": document.pop("email")}
-        result = await collection.find_one_and_update(
-            key,
+        result = await collection.update_one(
+            {"email": account.email},
             {"$setOnInsert": document},
             upsert=True,
-            projection={"_id": 1},
-            return_document=ReturnDocument.AFTER,
         )
-        return str(result["_id"])
+        if result.upserted_id is None:
+            return None
+        return result.upserted_id
 
 async def authenticate(body: LoginBody) -> ObjectId | None:
     async with AsyncMongoClient(
@@ -33,7 +33,9 @@ async def authenticate(body: LoginBody) -> ObjectId | None:
         serverSelectionTimeoutMS=5000,
     ) as client:
         account = await client["Cereal"]["accounts"].find_one({"email": body.email}, {"password": 1})
-        stored_hash = account.get("password") if account else None
+        if not account:
+            return None
+        stored_hash = account.get("password")
         try:
             password_matches = await to_thread(
                 password_hasher.verify,

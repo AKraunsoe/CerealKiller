@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Debug Cereal API",
+    "adapter": "Debugpy",
+    "request": "launch",
+    "module": "uvicorn",
+    "args": ["cereal.api:app", "--port", "8001"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "envFile": "$ZED_WORKTREE_ROOT/.env",
+    "justMyCode": true
+  }
+]
