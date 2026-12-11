@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field, model_validator
+from typing import Literal
 from enum import Enum
 from bson import ObjectId
 
@@ -15,7 +16,8 @@ class manufacturer(Enum):
     Quaker_Oats = "Q"
     Ralston_Purina = "R"
 
-class Cereal(BaseModel):
+class CerealBody(BaseModel):
+    id: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{24}$")
     name: str = Field(min_length=1)
     mfr: manufacturer = Field(description="The Manufacturer of the Cereal, expecting 1 letter")
     type: cereal_type = Field(description="The type of the Cereal (H)ot or (C)old")
@@ -32,6 +34,14 @@ class Cereal(BaseModel):
     weight: float = Field(ge=0)
     cups: float = Field(ge=0)
     rating: float = Field(ge=0)
+
+class CerealImage(BaseModel):
+    filename: str
+    content_type: Literal["image/jpeg", "image/png"]
+    data: bytes
+
+class Cereal(CerealBody):
+    image: CerealImage | None = None
 
 class RemoveCereal(BaseModel):
     id: str | None = None

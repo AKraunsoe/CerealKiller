@@ -7,10 +7,10 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, Depend
 from starlette.middleware.sessions import SessionMiddleware
 
 from .parser import parse_csv
-from .mongo.cereal_queries import get_cereal, add_cereal, delete_cereal
+from .mongo.cereal_queries import get_cereal, add_cereal, delete_cereal, get_cereal_image
 from .mongo.account_queries import authenticate, add_account
 from .account import CreateAccount, LoginBody
-from .cereal import Cereal, RemoveCereal
+from .cereal import CerealBody, CerealImage, RemoveCereal
 
 
 SESSION_SECONDS = 3600
@@ -54,10 +54,24 @@ async def get_cereal_endpoint(id: str) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="Cereal not found")
     return cereals[0]
 
+@cereal.get("/{id}/image", response_class=Response,
+    responses={
+        200: {"content": {"image/jpeg": {}, "image/png": {}}},
+        404: {"description": "Image not found"},
+    },)
+async def get_cereal_image_endpoint(id: str) -> Response:
+    if not ObjectId.is_valid(id):
+        raise HTTPException(status_code=422, detail="Invalid cereal ObjectId")
+    image = await get_cereal_image(id)
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    return Response(content=image.data, media_type=image.content_type)
+
 @cereal.post("/add", dependencies=[Depends(require_login)])
-async def create_cereal_endpoint(body: Cereal) -> dict[str, str]:
-    cereal_id = await add_cereal(body)
-    return {"_id": cereal_id}
+async def create_cereal_endpoint(body: CerealBody) -> dict[str, object] | None:
+    cereal = await add_cereal(body)
+    return cereal
 
 @cereal.delete("/remove", dependencies=[Depends(require_login)])
 async def delete_cereal_endpoint(body: RemoveCereal) -> dict[str, bool]:
