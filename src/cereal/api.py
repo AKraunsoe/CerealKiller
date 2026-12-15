@@ -5,13 +5,13 @@ from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, Depends, Query
 from starlette.middleware.sessions import SessionMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 
 from .parser import parse_csv
 from .mongo.cereal_queries import get_cereal, add_cereal, delete_cereal, get_cereal_image
 from .mongo.account_queries import authenticate, add_account
 from .account import CreateAccount, LoginBody
 from .cereal import CerealBody, CerealImage, RemoveCereal
-
 
 SESSION_SECONDS = 3600
 
@@ -29,6 +29,21 @@ app.add_middleware(
     same_site="strict",
     https_only=os.environ.get("SESSION_HTTPS_ONLY", "true").lower() != "false",
 )
+
+cors_origins = [
+    origin.strip()
+    for origin in os.environ["ALLOWED_ORIGINS"].split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,  # use your frontend's exact origin
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 cereal = APIRouter(prefix="/cereal", tags=["Cereal"])
 account = APIRouter(prefix="/account", tags=["Account"])
 
@@ -41,7 +56,7 @@ async def require_login(request: Request) -> str:
 @cereal.get("/all")
 async def get_cereals_endpoint(filters: Annotated[
         list[str] | None,
-        Query(alias="filter", description="Repeatable filter: field:operator:value"),
+        Query(alias="filters", description="Repeatable filter: field:operator:value"),
     ] = None,) -> list[dict[str, object]]:
     return await get_cereal(None, filters or [])
 
@@ -93,6 +108,7 @@ async def login_user_endpoint(body: LoginBody, request: Request) -> dict[str, bo
 
 @account.post("/create")
 async def create_user_endpoint(body: CreateAccount, request: Request) -> dict[str, bool]:
+    print(body)
     user_id = await add_account(body);
     if user_id is None: raise HTTPException(status_code=401, detail="User already exists")
     request.session.clear()
