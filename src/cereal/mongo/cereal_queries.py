@@ -57,7 +57,7 @@ async def get_cereal(id: ObjectId | None = None, filters: list[str] | None = Non
                 value = adapter.dump_python(adapter.validate_python(raw_value), mode="json")
             except ValidationError as error:
                 raise HTTPException(status_code=422, detail=f"Invalid filter value for {field}") from error
-            if isinstance(value, int) and not -(2**63) <= value < 2**63:
+            if isinstance(value, int) and not 0 <= value < 2**63:
                 raise HTTPException(status_code=422, detail=f"Filter value for {field} is out of range")
 
         conditions.append({field: {f"${operator}": value}})
